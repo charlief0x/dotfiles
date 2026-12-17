@@ -7,13 +7,13 @@
 
 palette = "dracula_pro"
 
-format = "$python$git_branch$git_status${custom.userhost}$directory$sudo$character"
+format = "$python($git_branch$git_status )${custom.userhost}$directory$sudo$character"
 right_format = "$cmd_duration$status${custom.gh}$aws$time"
 add_newline = false
 
 [aws]
-symbol = " "
-format = "[$symbol($profile)(\\($region\\))]($style) "
+symbol = ""
+format = "[$symbol($profile@)($region)]($style) "
 style = "bold orange"
 
 [directory]
@@ -25,12 +25,12 @@ format = "[$read_only]($read_only_style)[$path]($style)"
 style = "bold cyan"
 
 [git_branch]
-symbol = " "
-format = "[$symbol$branch]($style) "
+symbol = ""
+format = "[$symbol$branch]($style)"
 style = "bold purple"
 
 [git_status]
-format = "([$all_status$ahead_behind]($style) )"
+format = "([$all_status$ahead_behind]($style))"
 style = "yellow"
 conflicted = "⚡${count}"
 ahead = "⇡${count}"
@@ -57,7 +57,7 @@ disabled = true
 [custom.gh]
 command = "awk '/user:/{print $2; exit}' ~/.config/gh/hosts.yml 2>/dev/null"
 when = "command -v gh &>/dev/null && git rev-parse --is-inside-work-tree 2>/dev/null"
-symbol = " "
+symbol = ""
 format = "[$symbol$output]($style) "
 style = "bold white"
 ignore_timeout = true
@@ -91,7 +91,7 @@ format = "$symbol"
 
 [time]
 disabled = false
-format = " [$time]($style)"
+format = "[$time]($style)"
 time_format = "%H:%M:%S %Y-%m-%d"
 style = "comment"
 
