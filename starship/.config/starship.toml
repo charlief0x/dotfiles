@@ -21,7 +21,7 @@ truncation_length = 1
 truncate_to_repo = false
 read_only = "🔒"
 read_only_style = "red"
-format = "[$path]($style)[$read_only]($read_only_style) "
+format = "[$read_only]($read_only_style)[$path]($style)"
 style = "bold cyan"
 
 [git_branch]
