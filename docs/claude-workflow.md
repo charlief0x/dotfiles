@@ -86,15 +86,21 @@ A peach pill on the right appears only when something is waiting on me:
 
 ### Claude's statusline
 
-`~/.claude/statusline-command.sh` shows, on up to four lines:
+`~/.claude/statusline-command.sh` draws rounded pills in the same Dracula Pro colors as the
+tmux bar, on two lines:
 
-1. user@host, the working directory, and the AWS profile.
-2. Git: upstream arrows, branch, working/staged counts, stash count.
-3. The session name.
-4. The context-window bar, 5h/7d rate limits with reset countdowns (Pro/Max plans only),
-   and **background agents**: `bg ⚙ N` working, `bg ● M` waiting on me.
+| Line | Pills |
+| --- | --- |
+| 1 (where am I) | `SSH` (teal, over SSH only) · host (green) · user (pink) · **current directory name** (yellow; `~` for home) · AWS profile (lavender, **red** if it contains `prod`) · git branch with `⇡`/`⇣`, `*` changed, `󰐕` staged, `󰜦` stashes (mauve) |
+| 2 (this session) | session name (sky) · context bar · 5h and 7d rate limits with reset countdowns · background agents: `bg ⚙ N` working (yellow), `bg ● M` waiting on me (peach) |
 
-Each part is skipped when there's nothing to show.
+Usage pills turn green, yellow and red at 50% and 80%. Each pill is skipped when there's
+nothing to show. Rate limits only appear on Pro/Max plans.
+
+Inside tmux, Claude Code limits its own output to 256 colors, so the pills use the nearest
+256-color shades there. They're close to the tmux bar's colors but not identical. Outside
+tmux, the colors are exact. Git status is read with `--no-optional-locks`, so the
+statusline never takes git's index lock.
 
 ---
 
