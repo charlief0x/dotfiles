@@ -54,6 +54,25 @@ that command; anything with more arguments goes straight to tmux.
 | `` ` L `` | Last session |
 | `` ` d `` | Detach (plain `tmux` reattaches) |
 
+## Git status markers
+
+The starship prompt and the Claude Code statusline's git pill show the same markers after
+the branch, in this order (counts follow each symbol, e.g. `main !2+1?1⇡1`):
+
+| Marker | Meaning |
+| --- | --- |
+| `⚡` | conflicted |
+| `≡` | stashed |
+| `✘` | deleted |
+| `»` | renamed |
+| `!` | modified, not staged |
+| `+` | staged |
+| `?` | untracked |
+| `⇡` / `⇣` | ahead / behind upstream (`⇕⇡a⇣b` when diverged) |
+
+Starship defines them in `[git_status]` (`starship/.config/starship.toml`); the statusline
+(`claude/.claude/statusline-command.sh`) mirrors that config, so change both together.
+
 ## Claude Code workflow
 
 What I'm steering lives in tmux; what I've delegated lives in agent view. One tmux
