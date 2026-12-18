@@ -1,1 +1,8 @@
 .gitconfig.local
+
+# Claude Code: track only the statusline script; everything else is runtime state
+/claude/.claude/*
+!/claude/.claude/statusline-command.sh
+
+# Retired tmux plugin (replaced by OSC 52 copy; not a submodule)
+/tmux/.config/tmux/plugins/tmux-yank/

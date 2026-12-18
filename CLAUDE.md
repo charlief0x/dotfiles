@@ -14,6 +14,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 The `ssh` package is stowed to `~/.ssh`; all other packages stow to `~`.
 
+The `claude` and `1Password` packages stow with `--no-folding`, so `~/.claude` stays a real directory (runtime state lives there, not in the repo) and only `statusline-command.sh` and `hooks/tmux-state.sh` are symlinked in.
+
 ## Structure
 
 Each top-level directory is a GNU Stow package. The exceptions are `fonts/` (managed by `fonts/fonts.sh`) and `docs/` (documentation, never stowed). The directory tree inside a package mirrors the target path relative to `~`. For example, `starship/.config/starship.toml` becomes `~/.config/starship.toml`.

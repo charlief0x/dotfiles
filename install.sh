@@ -208,7 +208,7 @@ fi
 run_stow() {
   local flags=()
   local pkg="${*: -1}"
-  [[ "$pkg" == 1Password ]] && flags+=("--no-folding")
+  [[ "$pkg" == 1Password || "$pkg" == claude ]] && flags+=("--no-folding")
   if [[ $DRY_RUN -eq 1 ]]; then
     flags+=("--simulate" "--verbose=2")
   elif [[ $FORCE -eq 1 ]]; then
