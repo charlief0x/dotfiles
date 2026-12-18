@@ -7,7 +7,7 @@
 
 palette = "dracula_pro"
 
-format = "($git_branch$git_status )${custom.userhost}$directory$sudo$character"
+format = "(${custom.git_icon}$git_branch$git_status )${custom.userhost}$directory$sudo$character"
 right_format = "$cmd_duration$status$python${custom.gh}$aws$time"
 add_newline = false
 
@@ -25,8 +25,18 @@ format = "[$read_only]($read_only_style)[$path]($style)"
 style = "bold cyan"
 
 [git_branch]
-symbol = ""
+symbol = "" # the icon comes from custom.git_icon
 format = "[$symbol$branch]($style)"
+style = "bold purple"
+
+# Branch icon by remote, like the Claude statusline's git pill: GitHub icon when origin
+# is on github.com, the generic source-branch icon otherwise (both Material).
+[custom.git_icon]
+command = 'case "$(git remote get-url origin 2>/dev/null)" in *github.com[:/]*) printf "󰊤" ;; *) printf "󰘬" ;; esac'
+when = true
+require_repo = true
+shell = ["sh"]
+format = "[$output]($style)"
 style = "bold purple"
 
 [git_status]
@@ -57,7 +67,7 @@ disabled = true
 [custom.gh]
 command = "awk '/user:/{print $2; exit}' ~/.config/gh/hosts.yml 2>/dev/null"
 when = "command -v gh &>/dev/null && git rev-parse --is-inside-work-tree 2>/dev/null"
-symbol = ""
+symbol = "󰊤"
 format = "[$symbol$output]($style) "
 style = "bold white"
 ignore_timeout = true
@@ -91,7 +101,7 @@ format = "$symbol"
 
 [time]
 disabled = false
-format = "[$time]($style)"
+format = "[󰃰$time]($style)"
 time_format = "%H:%M:%S %Y-%m-%d"
 style = "comment"
 
