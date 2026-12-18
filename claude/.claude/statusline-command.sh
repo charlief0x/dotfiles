@@ -93,8 +93,8 @@ if status=$(git -C "$cwd" --no-optional-locks status --porcelain=v2 --branch --s
               printf "%s\t%d\t%d\t%d\t%d\t%d\n", head, a, b, s, w, st }')
     # GitHub icon when origin is on github.com, the generic git-branch icon otherwise.
     case "$(git -C "$cwd" remote get-url origin 2>/dev/null)" in
-        *github.com[:/]*) git_icon="" ;;
-        *) git_icon="" ;;
+        *github.com[:/]*) git_icon="󰊤" ;;
+        *) git_icon="󰘬" ;;
     esac
     git_text="$git_icon $branch"
     [ "${ahead:-0}" -gt 0 ] && git_text+=" ⇡$ahead"
