@@ -16,7 +16,7 @@ The `ssh` package is stowed to `~/.ssh`; all other packages stow to `~`.
 
 ## Structure
 
-Each top-level directory is a GNU Stow package. The directory tree inside a package mirrors the target path relative to `~`. For example, `starship/.config/starship.toml` becomes `~/.config/starship.toml`.
+Each top-level directory is a GNU Stow package. The exceptions are `fonts/` (managed by `fonts/fonts.sh`) and `docs/` (documentation, never stowed). The directory tree inside a package mirrors the target path relative to `~`. For example, `starship/.config/starship.toml` becomes `~/.config/starship.toml`.
 
 All config files are symlinks into this repo — edits to `~/.config/starship.toml` are edits to the file here.
 
@@ -51,11 +51,12 @@ Plugins live in `zsh/.config/zsh/plugins/` as git submodules. `fzf-tab` must be 
 `tmux.conf` glob-sources `conf.d/*.conf` in numeric order:
 - `00-core.conf` — prefix, terminal, hooks (SSH status pill via `client-attached` + `session-created`)
 - `10-navigation.conf`
-- `20-copy-paste.conf`
+- `20-copy-paste.conf` — copy via OSC 52 (`set-clipboard on`, no tmux-yank or pbcopy/xclip); Shift+drag for Ghostty-native selection; paste with the terminal paste key
 - `30-plugins.conf`
 - `40-theme-dracula.conf` — Dracula Pro theme; sets `@pill_*` color aliases
 - `50-misc.conf` — status-left/right bar layout
 - `99-tpm.conf` — TPM bootstrap
+- `100-claude.conf` — Claude Code workflow binds (`P`/`C`/`N`/`W`) and ✓-clearing hooks; sourced after TPM. Tab markers (`@cc`) go through `@dracula_pro_window_text` in `40-theme-dracula.conf`, the waiting pill through `status-right` in `50-misc.conf`
 
 **Important:** `set -g` (not `set -gF`) must be used for any `status-right`/`status-left` segment containing a runtime `#{?...}` conditional (e.g. the SSH pill). `-gF` evaluates format strings at load time and bakes in empty values.
 

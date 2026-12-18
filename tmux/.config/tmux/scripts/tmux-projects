@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+# Fuzzy project switcher: open tmux sessions first (with their Claude state),
+# then git repos under $PROJECT_ROOTS that have no session yet. Picking a repo
+# creates a session with window 1 running `claude` and window 2 a shell.
+set -euo pipefail
+
+ROOTS="${PROJECT_ROOTS:-$HOME/code}" # space-separated
+# ~/code/<group>/<repo> and ~/code/<group>/<org>/<repo> (a few one level deeper)
+DEPTH="${PROJECT_DEPTH:-4}"          # max repo depth below each root
+
+state() { # highest-priority Claude marker in a session: ● > ⚙ > ✓
+  local m
+  m=$(tmux list-windows -t "=$1" -F '#{@cc}' 2>/dev/null | tr -d '\n')
+  case "$m" in *●*) echo '●' ;; *⚙*) echo '⚙' ;; *✓*) echo '✓' ;; *) echo ' ' ;; esac
+}
+name_for() { local n=${1##*/}; printf '%s' "${n//[.:]/_}"; } # tmux-safe session name
+
+list() {
+  local sessions
+  sessions=$(tmux list-sessions -F '#{session_name}' 2>/dev/null || true)
+  [ -n "$sessions" ] && while read -r s; do
+    printf '%s  %s\t%s\n' "$(state "$s")" "$s" "session:$s"
+  done <<<"$sessions"
+  for r in $ROOTS; do
+    # .git dirs/files up to DEPTH levels down → repo dirs; awk drops repos nested
+    # inside an already-listed repo (submodules, vendored checkouts).
+    find "$r" -mindepth 2 -maxdepth $((DEPTH + 1)) \
+      \( -name node_modules -o -name __MACOSX \) -prune -o \
+      -name .git -print -prune 2>/dev/null |
+      sed 's|/\.git$||' | LC_ALL=C sort |
+      awk 'p == "" || index($0, p "/") != 1 { print; p = $0 }' |
+      while read -r d; do
+        n=$(name_for "$d")
+        [[ $'\n'$sessions$'\n' == *$'\n'$n$'\n'* ]] || printf '   %s\t%s\n' "${d/#$HOME/~}" "dir:$d"
+      done
+  done
+}
+
+pick=$(list | fzf --reverse --delimiter=$'\t' --with-nth=1 --prompt='project> ' | cut -f2) || exit 0
+[ -n "$pick" ] || exit 0
+
+if [[ $pick == session:* ]]; then
+  target=${pick#session:}
+else
+  dir=${pick#dir:}
+  target=$(name_for "$dir")
+  tmux new-session -d -s "$target" -c "$dir" -n claude
+  # send-keys (not a pane command) so the pane drops back to a shell when Claude exits
+  tmux send-keys -t "=$target:1" 'claude' Enter
+  tmux new-window -d -t "=$target:" -c "$dir" -n shell
+fi
+
+if [ -n "${TMUX:-}" ]; then
+  tmux switch-client -t "=$target"
+else
+  tmux attach-session -t "=$target"
+fi

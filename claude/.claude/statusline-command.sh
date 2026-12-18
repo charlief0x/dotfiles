@@ -137,6 +137,26 @@ fi
 usage+="$(rate_segment 5h "$h5" "$h5r")$(rate_segment 7d "$d7" "$d7r")"
 usage=${usage# } # no leading space when the context bar is absent
 
+# Background agents (claude --bg / agent view): ⚙ working, ● waiting on me.
+# Shares a 30s cache with the tmux status pill (~/.config/tmux/scripts/claude-status).
+# `claude agents --json` exits immediately and leaves no processes behind.
+if command -v claude >/dev/null 2>&1; then
+    cache="${TMPDIR:-/tmp}/claude-agents-${UID}.json"
+    mtime=$(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache" 2>/dev/null)
+    case "$mtime" in ''|*[!0-9]*) mtime=0 ;; esac
+    if [ $(( $(date +%s) - mtime )) -gt 30 ]; then
+        claude agents --json > "$cache.$$" 2>/dev/null && mv -f "$cache.$$" "$cache"
+        rm -f "$cache.$$"
+    fi
+    read -r bg_working bg_blocked < <(jq -r '[
+      ([.[] | select(.kind == "background" and .state == "working")] | length),
+      ([.[] | select(.kind == "background" and .state == "blocked")] | length)] | @tsv' "$cache" 2>/dev/null)
+    bg=""
+    [ "${bg_working:-0}" -gt 0 ] 2>/dev/null && bg+=" ${YELLOW}⚙ ${bg_working}${RESET}"
+    [ "${bg_blocked:-0}" -gt 0 ] 2>/dev/null && bg+=" ${RED}● ${bg_blocked}${RESET}"
+    [ -n "$bg" ] && usage+="${usage:+ }${GRAY}bg${RESET}${bg}"
+fi
+
 if [ -n "$usage" ]; then
     output="${output}\n${usage}"
 fi

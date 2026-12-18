@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# status-right segment: "● N" = tmux Claudes that need me,
+# "bg ● M" = agent-view background sessions blocked on me.
+# Prints nothing when there is nothing to report.
+
+w=$(tmux list-windows -a -F '#{@cc}' 2>/dev/null | grep -c '●' || true)
+
+b=0
+if command -v claude >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
+  cache="${TMPDIR:-/tmp}/claude-agents-$UID.json"
+  # GNU form first: GNU `stat -f` prints filesystem info before failing.
+  mtime=$(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache" 2>/dev/null)
+  case "$mtime" in ''|*[!0-9]*) mtime=0 ;; esac
+  # `claude agents --json` is cached for 30s so the status bar stays cheap; the cache is
+  # shared with Claude's own statusline (~/.claude/statusline-command.sh).
+  # It exits immediately and leaves no processes behind.
+  if [ $(( $(date +%s) - mtime )) -gt 30 ]; then
+    (claude agents --json >"$cache.$$" 2>/dev/null && mv -f "$cache.$$" "$cache"; rm -f "$cache.$$") >/dev/null 2>&1 &
+  fi
+  # Interactive sessions are counted via @cc above; only count background ones here.
+  b=$(jq '[.[] | select(.kind == "background" and .state == "blocked")] | length' "$cache" 2>/dev/null || echo 0)
+fi
+
+out=""
+[ "${w:-0}" -gt 0 ] && out="● $w"
+[ "${b:-0}" -gt 0 ] && out="$out${out:+  }bg ● $b"
+[ -n "$out" ] || exit 0
+
+# Optional args: <pill color> <bar bg> <text fg> → render as a theme pill.
+if [ $# -ge 3 ]; then
+  l=$'\xee\x82\xb6' r=$'\xee\x82\xb4' # nerd-font rounded caps (U+E0B6 / U+E0B4)
+  printf '#[fg=%s,bg=%s]%s#[fg=%s,bg=%s] %s #[fg=%s,bg=%s]%s' \
+    "$1" "$2" "$l" "$3" "$1" "$out" "$1" "$2" "$r"
+else
+  printf ' %s ' "$out"
+fi
+exit 0

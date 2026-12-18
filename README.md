@@ -32,6 +32,17 @@ fonts/fonts.sh --upgrade       # force re-download of all fonts
 `install.sh` initializes all git submodules before stowing and handles GitHub
 authentication via the `gh` CLI.
 
+## Claude Code workflow
+
+What I'm steering lives in tmux; what I've delegated lives in agent view. One tmux
+session per project (`prefix P`), Claude state on every tab, and background sessions
+dispatched with `prefix N` and managed in agent view (`prefix C`).
+
+- **[docs/claude-workflow.md](docs/claude-workflow.md)**: every command and key, what the
+  markers mean, setup (the `settings.json` hooks and statusline entry), and troubleshooting.
+- **[docs/copy-paste.md](docs/copy-paste.md)**: copy and paste across Ghostty, tmux,
+  Claude Code, zsh and nvim.
+
 ## Bootstrap
 
 On a fresh machine:
@@ -94,14 +105,3 @@ export SOURCEGRAPH_ENDPOINT="https://fetch.sourcegraphcloud.com"
 ```
 
 The `2>/dev/null` suppresses errors on machines where a given entry doesn't exist — the variable is just empty on those hosts. On Linux, `secret-tool` requires a keyring daemon (standard on GNOME/KDE desktops; not available on headless servers).
-
-## Claude Code statusline
-
-`claude/.claude/statusline-command.sh` is a dependency-free (bash + `jq`) statusline:
-user@host, cwd, AWS profile, git, session name, and a context-window bar with 5h/7d
-rate-limit usage and reset countdowns (rate limits only appear on Pro/Max plans).
-`~/.claude/settings.json` isn't tracked here, so point it at the script by hand:
-
-```json
-"statusLine": { "type": "command", "command": "~/.claude/statusline-command.sh", "padding": 0, "refreshInterval": 30 }
-```

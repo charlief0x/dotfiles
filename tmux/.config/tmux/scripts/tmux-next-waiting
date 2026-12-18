@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Jump to the first tmux window whose Claude needs me (@cc = ●).
+t=$(tmux list-windows -a -F '#{@cc}|#{session_name}:#{window_index}' |
+  awk -F'|' '$1=="●"{print $2; exit}')
+if [ -n "$t" ]; then
+  tmux switch-client -t "=$t"
+else
+  tmux display-message "No Claude waiting"
+fi

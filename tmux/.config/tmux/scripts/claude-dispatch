@@ -1,0 +1,13 @@
+#!/usr/bin/env bash
+# Dispatch a background Claude task from tmux (`prefix N`).
+# The task text is read from the tmux buffer "claude-task" (set by the binding)
+# so it never passes through shell quoting. Run with cwd = the pane's directory.
+task=$(tmux show-buffer -b claude-task 2>/dev/null) || exit 0
+tmux delete-buffer -b claude-task 2>/dev/null
+[ -n "$task" ] || exit 0
+if out=$(claude --bg "$task" 2>&1 </dev/null); then
+  msg="claude --bg: $out"
+else
+  msg="claude --bg failed: $out"
+fi
+tmux display-message "$(printf '%s' "$msg" | tr '\n' ' ' | cut -c1-150)"

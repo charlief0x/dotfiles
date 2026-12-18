@@ -44,3 +44,9 @@ unset _starship_config
 # ANSI escape codes for up/down arrows — used by zsh-history-substring-search
 bindkey '^[[A' history-substring-search-up
 bindkey '^[[B' history-substring-search-down
+
+# Ctrl+X Ctrl+E: open the current command line in $EDITOR (nvim) for full editing,
+# e.g. select-and-delete; save and quit to put it back on the prompt.
+autoload -Uz edit-command-line
+zle -N edit-command-line
+bindkey '^X^E' edit-command-line

@@ -99,6 +99,7 @@ cask "zoom"
 
 # AI
 cask "chatgpt"
+cask "claude-code"
 cask "codex"
 
 # Utilities
