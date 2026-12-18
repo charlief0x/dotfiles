@@ -30,8 +30,8 @@ pill() { # <color> <text>: text in crust on the color, with rounded caps
 }
 
 line1="" line2=""
-add1() { line1="${line1:+$line1 }$(pill "$1" "$2")"; }
-add2() { line2="${line2:+$line2 }$(pill "$1" "$2")"; }
+add1() { line1+="$(pill "$1" "$2")"; }
+add2() { line2+="$(pill "$1" "$2")"; }
 
 pct_color() { # <percent>: green below 50, yellow below 80, red from 80
     if [ "$1" -ge 80 ]; then echo "$RED"; elif [ "$1" -ge 50 ]; then echo "$YELLOW"; else echo "$GREEN"; fi
