@@ -1,11 +1,16 @@
 #!/usr/bin/env bash
-# status-right segment: "● N" = tmux Claudes that need me,
-# "bg ● M" = agent-view background sessions blocked on me.
-# Prints nothing when there is nothing to report.
+# status-right segment, two pills:
+#   "⚙ N" (dim)   = Claudes running: tmux tabs marked ⚙ + agent-view background sessions working
+#   "● M" (peach) = Claudes that need me: tmux tabs marked ● + background sessions blocked on me
+# Each pill is shown only when its count is above zero; prints nothing when both are zero.
+#
+# Usage: claude-status [<wait pill> <bar bg> <wait fg> [<run pill> <run fg>]]
+# With no args, prints plain text (no tmux color formats).
 
-w=$(tmux list-windows -a -F '#{@cc}' 2>/dev/null | grep -c '●' || true)
+marks=$(tmux list-windows -a -F '#{@cc}' 2>/dev/null)
+run=$(printf '%s\n' "$marks" | grep -c '⚙' || true)
+wait=$(printf '%s\n' "$marks" | grep -c '●' || true)
 
-b=0
 if command -v claude >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
   cache="${TMPDIR:-/tmp}/claude-agents-$UID.json"
   # GNU form first: GNU `stat -f` prints filesystem info before failing.
@@ -18,20 +23,29 @@ if command -v claude >/dev/null 2>&1 && command -v jq >/dev/null 2>&1; then
     (claude agents --json >"$cache.$$" 2>/dev/null && mv -f "$cache.$$" "$cache"; rm -f "$cache.$$") >/dev/null 2>&1 &
   fi
   # Interactive sessions are counted via @cc above; only count background ones here.
-  b=$(jq '[.[] | select(.kind == "background" and .state == "blocked")] | length' "$cache" 2>/dev/null || echo 0)
+  read -r bg_run bg_wait < <(jq -r '[.[] | select(.kind == "background")]
+    | "\([.[] | select(.state == "working")] | length) \([.[] | select(.state == "blocked")] | length)"' \
+    "$cache" 2>/dev/null)
+  case "$bg_run" in ''|*[!0-9]*) bg_run=0 ;; esac
+  case "$bg_wait" in ''|*[!0-9]*) bg_wait=0 ;; esac
+  run=$(( ${run:-0} + bg_run ))
+  wait=$(( ${wait:-0} + bg_wait ))
 fi
 
-out=""
-[ "${w:-0}" -gt 0 ] && out="● $w"
-[ "${b:-0}" -gt 0 ] && out="$out${out:+  }bg ● $b"
-[ -n "$out" ] || exit 0
+[ "${run:-0}" -gt 0 ] || [ "${wait:-0}" -gt 0 ] || exit 0
 
-# Optional args: <pill color> <bar bg> <text fg> → render as a theme pill.
 if [ $# -ge 3 ]; then
   l=$'\xee\x82\xb6' r=$'\xee\x82\xb4' # nerd-font rounded caps (U+E0B6 / U+E0B4)
-  printf '#[fg=%s,bg=%s]%s#[fg=%s,bg=%s] %s #[fg=%s,bg=%s]%s' \
-    "$1" "$2" "$l" "$3" "$1" "$out" "$1" "$2" "$r"
+  # pill <color> <text fg> <text>
+  pill() { printf '#[fg=%s,bg=%s]%s#[fg=%s,bg=%s] %s #[fg=%s,bg=%s]%s' \
+    "$1" "$bar" "$l" "$2" "$1" "$3" "$1" "$bar" "$r"; }
+  bar=$2
+  [ "$run" -gt 0 ] && [ $# -ge 5 ] && pill "$4" "$5" "⚙ $run"
+  [ "$wait" -gt 0 ] && pill "$1" "$3" "● $wait"
 else
+  out=""
+  [ "$run" -gt 0 ] && out="⚙ $run"
+  [ "$wait" -gt 0 ] && out="$out${out:+  }● $wait"
   printf ' %s ' "$out"
 fi
 exit 0

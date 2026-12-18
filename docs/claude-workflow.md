@@ -79,10 +79,12 @@ The current tab also shows which pane is active when the window is split, such a
 
 ### tmux status bar
 
-A peach pill on the right appears only when something is waiting on me:
+Two pills on the right, each shown only when its count is above zero:
 
-- **`● N`:** N tmux Claudes need me.
-- **`bg ● M`:** M background sessions are blocked on me (agent view's *Needs input*).
+- **`⚙ N` (dim):** N Claudes are running: tmux tabs marked `⚙` plus background sessions
+  that are working.
+- **`● M` (peach):** M Claudes need me: tmux tabs marked `●` plus background sessions
+  blocked on me (agent view's *Needs input*).
 
 ### Claude's statusline
 
@@ -91,8 +93,8 @@ tmux bar, on two lines:
 
 | Line | Pills |
 | --- | --- |
-| 1 (where am I) | `SSH` (teal, over SSH only) · host (green) · user (pink) · **current directory name** (yellow; `~` for home) · AWS profile (lavender, **red** if it contains `prod`) · git branch with `⇡`/`⇣`, `*` changed, `󰐕` staged, `󰜦` stashes (mauve) |
-| 2 (this session) | session name (sky) · context bar · 5h and 7d rate limits with reset countdowns · background agents: `bg ⚙ N` working (yellow), `bg ● M` waiting on me (peach) |
+| 1 (where am I) | `󰣀 SSH` (teal, over SSH only) · `󰌢` host (green) · user (pink) · `󰉋` **current directory name** (yellow; `~` for home) · AWS profile (lavender, **red** if it contains `prod`) · git branch (`` for GitHub remotes, `` otherwise) with `⇡`/`⇣`, `*` changed, `󰐕` staged, `󰜦` stashes (mauve) |
+| 2 (this session) | session name (sky) · context bar · 5h and 7d rate limits with reset countdowns · `⚙ N` running (dim) and `● M` waiting on me (peach): the same pills and counts as the tmux bar |
 
 Usage pills turn green, yellow and red at 50% and 80%. Each pill is skipped when there's
 nothing to show. Rate limits only appear on Pro/Max plans.
@@ -154,11 +156,11 @@ All of them are in the Brewfile.
 | `claude/.claude/statusline-command.sh` | Claude's statusline |
 | `tmux/.config/tmux/conf.d/100-claude.conf` | The `P` / `C` / `N` / `W` binds, ✓-clearing hooks, Claude-recommended tmux settings |
 | `tmux/.config/tmux/conf.d/40-theme-dracula.conf` | Tab text: marker and pane position |
-| `tmux/.config/tmux/conf.d/50-misc.conf` | Status bar layout, including the waiting pill |
+| `tmux/.config/tmux/conf.d/50-misc.conf` | Status bar layout, including the Claude pills |
 | `tmux/.config/tmux/scripts/tmux-projects` | Project switcher (`PROJECT_ROOTS`, `PROJECT_DEPTH` override the defaults) |
 | `tmux/.config/tmux/scripts/tmux-next-waiting` | `` ` W `` |
 | `tmux/.config/tmux/scripts/claude-dispatch` | `` ` N `` |
-| `tmux/.config/tmux/scripts/claude-status` | The waiting pill |
+| `tmux/.config/tmux/scripts/claude-status` | The running and waiting pills |
 
 ---
 

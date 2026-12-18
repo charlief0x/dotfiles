@@ -2,7 +2,7 @@
 # Claude Code statusline, styled like the tmux status bar: rounded pills in the
 # Dracula Pro colors the tmux theme uses. Every pill is skipped when it has nothing to show.
 #   Line 1: [SSH]  host  user  current dir  [AWS profile]  [git]
-#   Line 2: [session name]  [context]  [5h]  [7d]  [background agents]
+#   Line 2: [session name]  [context]  [5h]  [7d]  [⚙ running]  [● needs me]
 # Needs bash 3.2+ (macOS /bin/bash), jq, and a Nerd Font for the pill caps and icons.
 
 input=$(cat)
@@ -13,6 +13,7 @@ input=$(cat)
 # pastels out, so the hand-picked nearest index is used there instead.
 GREEN=8AFF80:120 PINK=FF80BF:211 YELLOW=FFFF80:228 MAUVE=9580FF:105 PEACH=FFCA80:222
 RED=FF9580:210 TEAL=80FFEA:122 SKY=99FFEE:123 LAVENDER=AA99FF:141 CRUST=191820:234
+SURFACE1=3A3750:237 SUBTEXT1=C2BEDA:251 # the tmux bar's dim "running" pill
 
 ESC=$'\033'
 CAP_L=$'\xee\x82\xb6' CAP_R=$'\xee\x82\xb4' # rounded caps (U+E0B6 / U+E0B4)
@@ -24,14 +25,14 @@ color() { # <hex:index>: the SGR color body for this terminal, e.g. "2;138;255;1
 }
 TEXT=$(color "$CRUST")
 
-pill() { # <color> <text>: text in crust on the color, with rounded caps
-    local c; c=$(color "$1")
-    printf '%s' "${ESC}[38;${c}m${CAP_L}${ESC}[48;${c};38;${TEXT}m $2 ${ESC}[0m${ESC}[38;${c}m${CAP_R}${ESC}[0m"
+pill() { # <color> <text> [<text color>]: text (crust by default) on the color, with rounded caps
+    local c t=$TEXT; c=$(color "$1"); [ -n "$3" ] && t=$(color "$3")
+    printf '%s' "${ESC}[38;${c}m${CAP_L}${ESC}[48;${c};38;${t}m $2 ${ESC}[0m${ESC}[38;${c}m${CAP_R}${ESC}[0m"
 }
 
 line1="" line2=""
 add1() { line1+="$(pill "$1" "$2")"; }
-add2() { line2+="$(pill "$1" "$2")"; }
+add2() { line2+="$(pill "$1" "$2" "$3")"; }
 
 pct_color() { # <percent>: green below 50, yellow below 80, red from 80
     if [ "$1" -ge 80 ]; then echo "$RED"; elif [ "$1" -ge 50 ]; then echo "$YELLOW"; else echo "$GREEN"; fi
@@ -68,10 +69,10 @@ fi
 if [ -n "$ssh_active" ]; then
     add1 "$TEAL" "󰣀 SSH"
 fi
-add1 "$GREEN" "$(hostname -s)"
+add1 "$GREEN" "󰌢 $(hostname -s)"
 add1 "$PINK" "$(whoami)"
 if [ "$cwd" = "$HOME" ]; then dir="~"; else dir=${cwd##*/}; fi
-add1 "$YELLOW" "${dir:-/}"
+add1 "$YELLOW" "󰉋 ${dir:-/}"
 
 if [ -n "$AWS_PROFILE" ]; then
     aws="$AWS_PROFILE${AWS_REGION:+@$AWS_REGION}"
@@ -90,7 +91,12 @@ if status=$(git -C "$cwd" --no-optional-locks status --porcelain=v2 --branch --s
         /^\? /            { w++ }
         END { if (head == "(detached)") head = oid
               printf "%s\t%d\t%d\t%d\t%d\t%d\n", head, a, b, s, w, st }')
-    git_text=" $branch"
+    # GitHub icon when origin is on github.com, the generic git-branch icon otherwise.
+    case "$(git -C "$cwd" remote get-url origin 2>/dev/null)" in
+        *github.com[:/]*) git_icon="" ;;
+        *) git_icon="" ;;
+    esac
+    git_text="$git_icon $branch"
     [ "${ahead:-0}" -gt 0 ] && git_text+=" ⇡$ahead"
     [ "${behind:-0}" -gt 0 ] && git_text+=" ⇣$behind"
     [ "${changed:-0}" -gt 0 ] && git_text+=" *$changed"
@@ -119,10 +125,16 @@ rate_pill() { # <label> <percent> <resets_at>
 rate_pill 5h "$h5" "$h5r"
 rate_pill 7d "$d7" "$d7r"
 
-# Background agents (claude --bg / agent view): a yellow "bg ⚙ N" pill for working and a
-# peach "bg ● N" pill for waiting on me (peach like the tmux waiting pill). Shares a 30s cache with the tmux
-# status pill (~/.config/tmux/scripts/claude-status); `claude agents --json` exits
-# immediately and leaves no processes behind.
+# Claudes running / needing me, the same two pills (and counts) as the tmux status bar:
+# a dim "⚙ N" for running and a peach "● M" for waiting on me. Counts tmux tabs by their
+# @cc marker (inside tmux only) plus agent-view background sessions. The background list
+# shares a 30s cache with the tmux pills (~/.config/tmux/scripts/claude-status);
+# `claude agents --json` exits immediately and leaves no processes behind.
+running=0 waiting=0
+if [ -n "$TMUX" ] && marks=$(tmux list-windows -a -F '#{@cc}' 2>/dev/null); then
+    running=$(printf '%s\n' "$marks" | grep -c '⚙')
+    waiting=$(printf '%s\n' "$marks" | grep -c '●')
+fi
 if command -v claude >/dev/null 2>&1; then
     cache="${TMPDIR:-/tmp}/claude-agents-${UID}.json"
     mtime=$(stat -c %Y "$cache" 2>/dev/null || stat -f %m "$cache" 2>/dev/null) # GNU form first
@@ -134,9 +146,13 @@ if command -v claude >/dev/null 2>&1; then
     IFS=$'\t' read -r bg_working bg_blocked < <(jq -r '[
       ([.[] | select(.kind == "background" and .state == "working")] | length),
       ([.[] | select(.kind == "background" and .state == "blocked")] | length)] | @tsv' "$cache" 2>/dev/null)
-    [ "${bg_working:-0}" -gt 0 ] 2>/dev/null && add2 "$YELLOW" "bg ⚙ $bg_working"
-    [ "${bg_blocked:-0}" -gt 0 ] 2>/dev/null && add2 "$PEACH" "bg ● $bg_blocked"
+    case "$bg_working" in ''|*[!0-9]*) bg_working=0 ;; esac
+    case "$bg_blocked" in ''|*[!0-9]*) bg_blocked=0 ;; esac
+    running=$(( ${running:-0} + bg_working ))
+    waiting=$(( ${waiting:-0} + bg_blocked ))
 fi
+[ "${running:-0}" -gt 0 ] && add2 "$SURFACE1" "⚙ $running" "$SUBTEXT1"
+[ "${waiting:-0}" -gt 0 ] && add2 "$PEACH" "● $waiting"
 
 printf '%s\n' "$line1"
 [ -n "$line2" ] && printf '%s\n' "$line2"
