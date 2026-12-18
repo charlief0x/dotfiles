@@ -1,8 +1,9 @@
 .gitconfig.local
 
-# Claude Code: track only the statusline script and hook scripts; everything else is runtime state
+# Claude Code: track only the statusline script, hook scripts and personal skills; everything else is runtime state
 /claude/.claude/*
 !/claude/.claude/statusline-command.sh
+!/claude/.claude/skills/
 !/claude/.claude/hooks/
 /claude/.claude/hooks/*
 !/claude/.claude/hooks/*.sh
