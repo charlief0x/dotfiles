@@ -99,9 +99,10 @@ tmux bar, on two lines:
 Usage pills turn green, yellow and red at 50% and 80%. Each pill is skipped when there's
 nothing to show. Rate limits only appear on Pro/Max plans.
 
-Inside tmux, Claude Code limits its own output to 256 colors, so the pills use the nearest
-256-color shades there. They're close to the tmux bar's colors but not identical. Outside
-tmux, the colors are exact. Git status is read with `--no-optional-locks`, so the
+Both bars draw their pills in the same palette: the xterm-256 shade nearest each Dracula
+Pro color, inside tmux and out. It's softer than the theme's exact colors and matches what
+Claude Code can show inside tmux, where it is limited to 256 colors. Tabs, pane borders and
+menus keep the theme's exact colors. Git status is read with `--no-optional-locks`, so the
 statusline never takes git's index lock.
 
 ---

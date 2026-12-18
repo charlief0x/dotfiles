@@ -1,28 +1,24 @@
 #!/bin/bash
 # Claude Code statusline, styled like the tmux status bar: rounded pills in the
-# Dracula Pro colors the tmux theme uses. Every pill is skipped when it has nothing to show.
+# same softened Dracula Pro palette as the tmux bar's pills. Every pill is skipped when it has nothing to show.
 #   Line 1: [SSH]  host  user  current dir  [AWS profile]  [git]
 #   Line 2: [session name]  [context]  [5h]  [7d]  [⚙ running]  [● needs me]
 # Needs bash 3.2+ (macOS /bin/bash), jq, and a Nerd Font for the pill caps and icons.
 
 input=$(cat)
 
-# Dracula Pro palette: the same values as the tmux theme's @thm_* options, each paired
-# with its nearest xterm-256 color. Inside tmux, Claude Code caps its own output at 256
-# colors (even with COLORTERM=truecolor or FORCE_COLOR=3) and its conversion washes these
-# pastels out, so the hand-picked nearest index is used there instead.
-GREEN=8AFF80:120 PINK=FF80BF:211 YELLOW=FFFF80:228 MAUVE=9580FF:105 PEACH=FFCA80:222
-RED=FF9580:210 TEAL=80FFEA:122 SKY=99FFEE:123 LAVENDER=AA99FF:141 CRUST=191820:234
-SURFACE1=3A3750:237 SUBTEXT1=C2BEDA:251 # the tmux bar's dim "running" pill
+# Pill palette: the xterm-256 color nearest each Dracula Pro color, used everywhere
+# (inside and outside tmux) so this matches the tmux bar's pills (@pill_* in
+# ~/.config/tmux/conf.d/40-theme-dracula.conf). Inside tmux Claude Code caps its output
+# at 256 colors anyway, and these hand-picked indices read softer than the exact hex.
+GREEN=120 PINK=211 YELLOW=228 MAUVE=105 PEACH=222
+RED=210 TEAL=122 SKY=123 LAVENDER=141 CRUST=234
+SURFACE1=237 SUBTEXT1=251 # the dim "running" pill
 
 ESC=$'\033'
 CAP_L=$'\xee\x82\xb6' CAP_R=$'\xee\x82\xb4' # rounded caps (U+E0B6 / U+E0B4)
 
-color() { # <hex:index>: the SGR color body for this terminal, e.g. "2;138;255;128" or "5;120"
-    local hex=${1%%:*}
-    if [ -n "$TMUX" ]; then printf '5;%s' "${1##*:}"
-    else printf '2;%d;%d;%d' "0x${hex:0:2}" "0x${hex:2:2}" "0x${hex:4:2}"; fi
-}
+color() { printf '5;%s' "$1"; } # <xterm-256 index>: the SGR color body, e.g. "5;120"
 TEXT=$(color "$CRUST")
 
 pill() { # <color> <text> [<text color>]: text (crust by default) on the color, with rounded caps
@@ -106,7 +102,7 @@ if status=$(git -C "$cwd" --no-optional-locks status --porcelain=v2 --branch --s
 fi
 
 # --- Line 2: this session ---
-[ "$session" != "-" ] && [ -n "$session" ] && add2 "$SKY" "󰭹 $session"
+[ "$session" != "-" ] && [ -n "$session" ] && add2 "$SKY" "󰛄 $session"
 
 if [ "$ctx" != "-" ]; then
     filled=$((ctx / 10)) bar=""
