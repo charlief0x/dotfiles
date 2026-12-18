@@ -97,7 +97,12 @@ tmux bar, on two lines:
 | 2 (this session) | session name (sky) · context bar · 5h and 7d rate limits with reset countdowns · `⚙ N` running (dim) and `● M` waiting on me (peach): the same pills and counts as the tmux bar |
 
 Usage pills turn green, yellow and red at 50% and 80%. Each pill is skipped when there's
-nothing to show. Rate limits only appear on Pro/Max plans.
+nothing to show.
+
+The 5h and 7d pills need Claude Code to send `rate_limits`, which it does on personal
+Claude.ai Pro and Max plans. On other accounts, such as a work account, the field is
+missing and both pills stay hidden. The same config works on both kinds of machine with
+nothing to change.
 
 Both bars draw their pills in the same palette: the xterm-256 shade nearest each Dracula
 Pro color, inside tmux and out. It's softer than the theme's exact colors and matches what
