@@ -32,6 +32,28 @@ fonts/fonts.sh --upgrade       # force re-download of all fonts
 `install.sh` initializes all git submodules before stowing and handles GitHub
 authentication via the `gh` CLI.
 
+## tmux
+
+Ghostty opens a plain shell; tmux starts only when I run it. The prefix is the backtick
+(`` ` ``).
+
+```bash
+tmux          # attach the most recent session, or start one named "default"
+tmux <name>   # attach <name>, creating it if needed; inside tmux, switch to it instead
+p             # project switcher: one session per git repo under ~/code
+```
+
+A single word that is a tmux command or the start of one (`ls`, `att`, `new`) still runs
+that command; anything with more arguments goes straight to tmux.
+
+| Keys | What it does |
+| --- | --- |
+| `` ` P `` | Project switcher (same as `p`) |
+| `` ` s `` | Tree of all sessions and windows |
+| `` ` ( `` / `` ` ) `` | Previous / next session |
+| `` ` L `` | Last session |
+| `` ` d `` | Detach (plain `tmux` reattaches) |
+
 ## Claude Code workflow
 
 What I'm steering lives in tmux; what I've delegated lives in agent view. One tmux

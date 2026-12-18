@@ -1,7 +1,7 @@
 #!/bin/bash
 # Claude Code statusline, styled like the tmux status bar: rounded pills in the
 # same softened Dracula Pro palette as the tmux bar's pills. Every pill is skipped when it has nothing to show.
-#   Line 1: [SSH]  host  user  current dir  [AWS profile]  [git]
+#   Line 1: [SSH]  host  user  current dir  [GitHub account]  [AWS profile]  [git]
 #   Line 2: [session name]  [context]  [5h]  [7d]  [⚙ running]  [● needs me]
 # Needs bash 3.2+ (macOS /bin/bash), jq, and a Nerd Font for the pill caps and icons.
 
@@ -13,7 +13,7 @@ input=$(cat)
 # at 256 colors anyway, and these hand-picked indices read softer than the exact hex.
 GREEN=120 PINK=211 YELLOW=228 MAUVE=105 PEACH=222
 RED=210 TEAL=122 SKY=123 LAVENDER=141 CRUST=234
-SURFACE1=237 SUBTEXT1=251 # the dim "running" pill
+SURFACE1=237 SUBTEXT1=251 # the dim "running" pill; 251 is also the GitHub account pill
 
 ESC=$'\033'
 CAP_L=$'\xee\x82\xb6' CAP_R=$'\xee\x82\xb4' # rounded caps (U+E0B6 / U+E0B4)
@@ -70,6 +70,15 @@ add1 "$PINK" "󰀄 $(whoami)"
 if [ "$cwd" = "$HOME" ]; then dir="~"; else dir=${cwd##*/}; fi
 add1 "$YELLOW" "󰉋 ${dir:-/}"
 
+# GitHub account, only when origin is on github.com: gh's active account (the one git
+# pushes with, since gh is the credential helper), read from gh's config file. No network.
+case "$(git -C "$cwd" remote get-url origin 2>/dev/null)" in
+    *github.com[:/]*)
+        gh_hosts="${GH_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/gh}/hosts.yml"
+        gh_user=$(awk '/^[^ ]/ { host = $1 } host == "github.com:" && /^ +user:/ { print $2; exit }' "$gh_hosts" 2>/dev/null)
+        [ -n "$gh_user" ] && add1 "$SUBTEXT1" "󰊤 $gh_user" ;;
+esac
+
 if [ -n "$AWS_PROFILE" ]; then
     aws="$AWS_PROFILE${AWS_REGION:+@$AWS_REGION}"
     case "$AWS_PROFILE" in *prod*) add1 "$RED" "$aws" ;; *) add1 "$LAVENDER" "$aws" ;; esac
@@ -87,12 +96,7 @@ if status=$(git -C "$cwd" --no-optional-locks status --porcelain=v2 --branch --s
         /^\? /            { w++ }
         END { if (head == "(detached)") head = oid
               printf "%s\t%d\t%d\t%d\t%d\t%d\n", head, a, b, s, w, st }')
-    # GitHub icon when origin is on github.com, the generic git-branch icon otherwise.
-    case "$(git -C "$cwd" remote get-url origin 2>/dev/null)" in
-        *github.com[:/]*) git_icon="󰊤" ;;
-        *) git_icon="󰘬" ;;
-    esac
-    git_text="$git_icon $branch"
+    git_text="󰘬 $branch"
     [ "${ahead:-0}" -gt 0 ] && git_text+=" ⇡$ahead"
     [ "${behind:-0}" -gt 0 ] && git_text+=" ⇣$behind"
     [ "${changed:-0}" -gt 0 ] && git_text+=" *$changed"
