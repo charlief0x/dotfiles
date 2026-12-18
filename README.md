@@ -94,3 +94,14 @@ export SOURCEGRAPH_ENDPOINT="https://fetch.sourcegraphcloud.com"
 ```
 
 The `2>/dev/null` suppresses errors on machines where a given entry doesn't exist — the variable is just empty on those hosts. On Linux, `secret-tool` requires a keyring daemon (standard on GNOME/KDE desktops; not available on headless servers).
+
+## Claude Code statusline
+
+`claude/.claude/statusline-command.sh` is a dependency-free (bash + `jq`) statusline:
+user@host, cwd, AWS profile, git, session name, and a context-window bar with 5h/7d
+rate-limit usage and reset countdowns (rate limits only appear on Pro/Max plans).
+`~/.claude/settings.json` isn't tracked here, so point it at the script by hand:
+
+```json
+"statusLine": { "type": "command", "command": "~/.claude/statusline-command.sh", "padding": 0, "refreshInterval": 30 }
+```

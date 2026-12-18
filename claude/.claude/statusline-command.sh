@@ -15,6 +15,7 @@ GREEN='\033[38;2;163;190;140m'
 PURPLE='\033[38;2;180;142;173m'
 CYAN='\033[38;2;136;192;208m'
 PINK='\033[38;2;255;175;215m'
+YELLOW='\033[38;2;235;203;139m'
 RESET='\033[0m'
 
 output=""
@@ -95,6 +96,49 @@ fi
 # Session name (Claude Code specific)
 if [ -n "$session_name" ]; then
     output="${output}\n$(printf "${GREEN}󰭹 ${session_name} ${RESET}")"
+fi
+
+# Context window and rate limits (each segment skipped when its field is missing)
+pct_color() {
+    if [ "$1" -ge 80 ]; then printf '%s' "$RED"
+    elif [ "$1" -ge 50 ]; then printf '%s' "$YELLOW"
+    else printf '%s' "$GREEN"; fi
+}
+
+fmt_reset() {
+    local s=$(( $1 - $(date +%s) )); [ "$s" -lt 0 ] && s=0
+    if [ "$s" -ge 86400 ]; then printf '%dd%dh' $((s/86400)) $((s%86400/3600))
+    else printf '%dh%02dm' $((s/3600)) $((s%3600/60)); fi
+}
+
+read -r ctx h5 h5r d7 d7r < <(echo "$input" | jq -r '[
+  (.context_window.used_percentage // "-" | if . == "-" then . else floor end),
+  (.rate_limits.five_hour.used_percentage // "-" | if . == "-" then . else floor end),
+  (.rate_limits.five_hour.resets_at // "-" | if . == "-" then . else floor end),
+  (.rate_limits.seven_day.used_percentage // "-" | if . == "-" then . else floor end),
+  (.rate_limits.seven_day.resets_at // "-" | if . == "-" then . else floor end)] | @tsv' 2>/dev/null)
+# Bad or empty input leaves these unset; treat that as "missing".
+ctx=${ctx:--} h5=${h5:--} h5r=${h5r:--} d7=${d7:--} d7r=${d7r:--}
+
+rate_segment() { # <label> <pct> <resets_at>
+    [ "$2" = "-" ] && return
+    printf '%s' " ${GRAY}$1${RESET} $(pct_color "$2")$2%${RESET}"
+    [ "$3" != "-" ] && printf '%s' "${GRAY} ↻$(fmt_reset "$3")${RESET}"
+}
+
+usage=""
+if [ "$ctx" != "-" ]; then
+    filled=$((ctx / 10)); bar=""
+    for i in 1 2 3 4 5 6 7 8 9 10; do
+        if [ "$i" -le "$filled" ]; then bar+="▓"; else bar+="░"; fi
+    done
+    usage+="$(pct_color "$ctx")${bar} ${ctx}%${RESET}"
+fi
+usage+="$(rate_segment 5h "$h5" "$h5r")$(rate_segment 7d "$d7" "$d7r")"
+usage=${usage# } # no leading space when the context bar is absent
+
+if [ -n "$usage" ]; then
+    output="${output}\n${usage}"
 fi
 
 # Output the status line
