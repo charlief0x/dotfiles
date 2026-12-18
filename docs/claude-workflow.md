@@ -21,12 +21,17 @@ The tmux prefix is the backtick (`` ` ``).
 | `` ` W `` | **Jump to the next Claude that needs me** (`●`), in any session. |
 | `` ` N `` | **Dispatch a background task** from the current pane's directory. Type the task and press Enter. |
 | `` ` C `` | **Open agent view** in a popup to see, attach to, and manage background sessions. |
+| `` ` s `` | Tree of all sessions and their windows. Pick one with Enter. |
+| `` ` ( `` / `` ` ) `` | Previous / next session. |
+| `` ` L `` | Back to the last session I was in. |
+| `` ` d `` | Detach. Plain `tmux` reattaches the most recent session; `tmux attach -t <name>` picks one. |
 
 ### In the shell
 
 | Command | What it does |
 | --- | --- |
-| `tmux` | With no arguments, attaches the most recently used session if one exists; otherwise starts a new session named `default`. Arguments pass straight through. |
+| `tmux` | With no arguments, attaches the most recently used session if one exists; otherwise starts a new session named `default`. |
+| `tmux <name>` | Attach session `<name>`, creating it if needed. Inside tmux it switches to it instead of nesting. A word that is a tmux command or the start of one (`ls`, `att`, `new`…) still runs that command. |
 | `p` | Project switcher, outside tmux too (same as `` ` P ``). |
 | `claude --bg "<task>"` | Start a background session in the current directory. Prints its id. |
 | `claude agents` | Open agent view in this terminal. |

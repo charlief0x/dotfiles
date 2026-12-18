@@ -1,14 +1,34 @@
 tmux() {
-    # Plain `tmux` (no arguments, not already inside tmux): attach the most recently
-    # used session if the server has one, otherwise start a new session named
-    # "default". Any arguments go straight to tmux. Ghostty itself never starts tmux.
+    # tmux with shortcuts. Ghostty itself never starts tmux.
+    #   tmux          outside tmux: attach the most recently used session if there is
+    #                 one, otherwise start a new session named "default"
+    #   tmux <name>   attach session <name>, creating it if needed; inside tmux, switch
+    #                 to it instead of nesting
+    # A single word that is a tmux command, alias, or the start of one (ls, attach,
+    # att, new, ...) still goes to tmux, as does everything else.
     if (( $# == 0 )) && [[ -z "$TMUX" ]]; then
         if command tmux has-session 2>/dev/null; then
             command tmux attach-session
         else
             command tmux new-session -s default
         fi
-    else
-        command tmux "$@"
+        return
     fi
+
+    if (( $# == 1 )) && [[ $1 != -* ]]; then
+        local word
+        for word in ${=$(command tmux list-commands -F '#{command_list_name} #{command_list_alias}' 2>/dev/null)}; do
+            [[ $word == "$1"* ]] && { command tmux "$@"; return; }
+        done
+        # "=name" matches the session name exactly (plain -t also prefix-matches).
+        if [[ -n "$TMUX" ]]; then
+            command tmux has-session -t "=$1" 2>/dev/null || command tmux new-session -d -s "$1" || return
+            command tmux switch-client -t "=$1"
+        else
+            command tmux new-session -A -s "$1"
+        fi
+        return
+    fi
+
+    command tmux "$@"
 }
