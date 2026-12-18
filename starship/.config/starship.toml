@@ -12,7 +12,7 @@ right_format = "$cmd_duration$status$python${custom.gh}$aws$time"
 add_newline = false
 
 [aws]
-symbol = ""
+symbol = "󰸏"
 format = "[$symbol($profile@)($region)]($style) "
 style = "bold orange"
 
@@ -44,7 +44,7 @@ renamed = "»${count}"
 deleted = "✘${count}"
 
 [python]
-symbol = ""
+symbol = "󰌠"
 format = "[$symbol(${version})(@$virtualenv)]($style) "
 style = "bold pink"
 
