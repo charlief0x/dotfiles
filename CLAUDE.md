@@ -71,3 +71,5 @@ Plugins live in `zsh/.config/zsh/plugins/` as git submodules. `fzf-tab` must be 
 - Amazon Q shell integration must not be added — it injects unguarded ANSI into the prompt, causing ZLE width miscalculation in tmux.
 - `zsh-autocomplete` was replaced with `fzf-tab` for the same reason.
 - `DOTFILES_ZSHRC_LOADED` must remain unexported (`typeset +x`) to avoid suppressing `.zshrc` in SSH child shells.
+- Ghostty must not bind `shift+enter=text:\n`. With tmux `extended-keys on` (`100-claude.conf`), that line feed reaches Claude Code as Ctrl+J, so Shift+Enter stops inserting a newline. Ghostty's native Shift+Enter already works inside and outside tmux.
+- Add to tmux array options (`terminal-features`, `terminal-overrides`) by fixed index (`'terminal-features[50]'`), not `-a`: appending adds another copy on every config reload.
