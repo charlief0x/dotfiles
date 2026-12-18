@@ -26,6 +26,7 @@ The tmux prefix is the backtick (`` ` ``).
 
 | Command | What it does |
 | --- | --- |
+| `tmux` | With no arguments, attaches the most recently used session if one exists; otherwise starts a new one. Arguments pass straight through. |
 | `p` | Project switcher, outside tmux too (same as `` ` P ``). |
 | `claude --bg "<task>"` | Start a background session in the current directory. Prints its id. |
 | `claude agents` | Open agent view in this terminal. |
