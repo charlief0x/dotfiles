@@ -149,9 +149,16 @@ replacing them:
   "Notification":     [{ "matcher": "permission_prompt|elicitation_dialog|elicitation_url_dialog|agent_needs_input",
                          "hooks": [{ "type": "command", "command": "~/.claude/hooks/tmux-state.sh waiting", "timeout": 5 }] }],
   "Stop":             [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/tmux-state.sh done", "timeout": 5 }] }],
-  "SessionEnd":       [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/tmux-state.sh clear", "timeout": 5 }] }]
+  "SessionEnd":       [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/tmux-state.sh clear", "timeout": 5 }] }],
+  "PreCompact":       [{ "hooks": [{ "type": "command", "command": "~/.claude/hooks/precompact.sh", "timeout": 30,
+                                     "statusMessage": "Saving a pre-compaction snapshot" }] }],
+  "SessionStart":     [{ "matcher": "compact",
+                         "hooks": [{ "type": "command", "command": "~/.claude/hooks/sessionstart-compact.sh", "timeout": 10 }] }]
 }
 ```
+
+The last two are optional and unrelated to tmux: they carry exact facts across context
+compaction (see [How it works](#how-it-works)).
 
 The `Notification` matcher leaves out `idle_prompt` on purpose. That notification fires
 after Claude has sat idle and would bring back a `✓` you already cleared. `Stop` sets `✓`
@@ -165,6 +172,8 @@ All of them are in the Brewfile.
 | File | Role |
 | --- | --- |
 | `claude/.claude/hooks/tmux-state.sh` | Hook script: sets the tab marker (`@cc`) on the window running that Claude |
+| `claude/.claude/hooks/precompact.sh` | `PreCompact` hook: snapshot of exact facts, plus instructions for the summary |
+| `claude/.claude/hooks/sessionstart-compact.sh` | `SessionStart` (`compact`) hook: prints that snapshot back after compaction |
 | `claude/.claude/statusline-command.sh` | Claude's statusline |
 | `tmux/.config/tmux/conf.d/100-claude.conf` | The `P` / `C` / `N` / `W` binds, ✓-clearing hooks, Claude-recommended tmux settings |
 | `tmux/.config/tmux/conf.d/40-theme-dracula.conf` | Tab text: marker and pane position |
@@ -190,6 +199,18 @@ All of them are in the Brewfile.
   processes behind.
 - **Dispatching.** `` ` N `` passes the task text to `claude-dispatch` through a tmux
   buffer, never through a shell command line, so quotes, apostrophes and `$` are safe.
+- **Compaction snapshots.** Before Claude compacts a conversation, `precompact.sh` does two
+  things:
+  - Its stdout tells the summarizer to keep branch names, SHAs, PR and ticket IDs, file
+    paths, open questions and declined actions word for word.
+  - It writes `~/.claude/compact-snapshots/<session_id>.md`: the working directory, git
+    branch and status, PR links, edited files and the last 8 prompts, read from the
+    transcript. The folder is mode 700 and snapshots are deleted after 14 days.
+
+  After compaction, `sessionstart-compact.sh` prints that snapshot back (at most 9,000
+  characters), labelled as history so old prompts aren't acted on again. Both scripts
+  always exit 0: a `PreCompact` exit code of 2 would block compaction. Messages sent while
+  Claude is mid-turn aren't stored as prompts in the transcript, so the snapshot misses them.
 
 ---
 
