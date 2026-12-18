@@ -70,7 +70,7 @@ if [ -n "$ssh_active" ]; then
     add1 "$TEAL" "󰣀 SSH"
 fi
 add1 "$GREEN" "󰌢 $(hostname -s)"
-add1 "$PINK" "$(whoami)"
+add1 "$PINK" "󰀄 $(whoami)"
 if [ "$cwd" = "$HOME" ]; then dir="~"; else dir=${cwd##*/}; fi
 add1 "$YELLOW" "󰉋 ${dir:-/}"
 

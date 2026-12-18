@@ -93,7 +93,7 @@ tmux bar, on two lines:
 
 | Line | Pills |
 | --- | --- |
-| 1 (where am I) | `󰣀 SSH` (teal, over SSH only) · `󰌢` host (green) · user (pink) · `󰉋` **current directory name** (yellow; `~` for home) · AWS profile (lavender, **red** if it contains `prod`) · git branch (`` for GitHub remotes, `` otherwise) with `⇡`/`⇣`, `*` changed, `󰐕` staged, `󰜦` stashes (mauve) |
+| 1 (where am I) | `󰣀 SSH` (teal, over SSH only) · `󰌢` host (green) · `󰀄` user (pink) · `󰉋` **current directory name** (yellow; `~` for home) · AWS profile (lavender, **red** if it contains `prod`) · git branch (`` for GitHub remotes, `` otherwise) with `⇡`/`⇣`, `*` changed, `󰐕` staged, `󰜦` stashes (mauve) |
 | 2 (this session) | session name (sky) · context bar · 5h and 7d rate limits with reset countdowns · `⚙ N` running (dim) and `● M` waiting on me (peach): the same pills and counts as the tmux bar |
 
 Usage pills turn green, yellow and red at 50% and 80%. Each pill is skipped when there's
