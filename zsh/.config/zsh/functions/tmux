@@ -1,9 +1,13 @@
 tmux() {
     # Plain `tmux` (no arguments, not already inside tmux): attach the most recently
-    # used session if the server has one, otherwise start a new session as usual.
-    # Any arguments go straight to tmux. Ghostty itself never starts tmux.
-    if (( $# == 0 )) && [[ -z "$TMUX" ]] && command tmux has-session 2>/dev/null; then
-        command tmux attach-session
+    # used session if the server has one, otherwise start a new session named
+    # "default". Any arguments go straight to tmux. Ghostty itself never starts tmux.
+    if (( $# == 0 )) && [[ -z "$TMUX" ]]; then
+        if command tmux has-session 2>/dev/null; then
+            command tmux attach-session
+        else
+            command tmux new-session -s default
+        fi
     else
         command tmux "$@"
     fi
