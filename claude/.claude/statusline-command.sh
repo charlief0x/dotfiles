@@ -58,7 +58,14 @@ IFS=$'\t' read -r cwd session ctx h5 h5r d7 d7r < <(printf '%s' "$input" | jq -r
 ctx=${ctx:--} h5=${h5:--} h5r=${h5r:--} d7=${d7:--} d7r=${d7r:--}
 
 # --- Line 1: where am I ---
-if [ -n "$SSH_CONNECTION" ] || [ -n "$SSH_CLIENT" ]; then
+# Inside tmux, ask tmux: Claude's own env is frozen at launch, so it misses SSH
+# attaches/detaches that happen later. @ssh_active is kept current by ssh-status.sh.
+if [ -n "$TMUX" ]; then
+    ssh_active=$(tmux show -gqv @ssh_active 2>/dev/null)
+elif [ -n "$SSH_CONNECTION" ] || [ -n "$SSH_CLIENT" ]; then
+    ssh_active=1
+fi
+if [ -n "$ssh_active" ]; then
     add1 "$TEAL" "󰣀 SSH"
 fi
 add1 "$GREEN" "$(hostname -s)"
