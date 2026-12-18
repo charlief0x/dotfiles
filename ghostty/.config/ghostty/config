@@ -46,4 +46,6 @@ keybind = super+ctrl+right=resize_split:right,100
 
 # Reload config
 keybind = super+shift+comma=reload_config
-keybind = shift+enter=text:\n
+# No shift+enter binding: Ghostty's native Shift+Enter is what Claude Code reads as a
+# newline, and tmux (extended-keys on) passes it through. A `text:\n` binding sends a
+# line feed instead, which tmux forwards to Claude as Ctrl+J, breaking newlines in tmux.
