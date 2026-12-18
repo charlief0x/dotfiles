@@ -87,21 +87,26 @@ fi
 # One git call. --no-optional-locks: never take the index lock, so this can't collide
 # with git commands you run yourself.
 if status=$(git -C "$cwd" --no-optional-locks status --porcelain=v2 --branch --show-stash 2>/dev/null); then
-    IFS=$'\t' read -r branch ahead behind staged changed stashes < <(printf '%s\n' "$status" | awk '
+    # Dirty markers match starship's [git_status] (starship/.config/starship.toml): same
+    # symbols and counting, in its $all_status order (⚡ conflicted, ≡ stashed, ✘ deleted,
+    # » renamed, ! modified, + staged, ? untracked), then ⇡ ahead / ⇣ behind / ⇕ diverged.
+    IFS=$'\t' read -r branch git_status < <(printf '%s\n' "$status" | awk '
         /^# branch.oid /  { oid = substr($3, 1, 7) }
         /^# branch.head / { head = $3 }
         /^# branch.ab /   { a = substr($3, 2) + 0; b = substr($4, 2) + 0 }
         /^# stash /       { st = $3 + 0 }
-        /^[12u] /         { if (substr($2, 1, 1) != ".") s++; if (substr($2, 2, 1) != ".") w++ }
-        /^\? /            { w++ }
+        /^1 / { x = substr($2, 1, 1); y = substr($2, 2, 1)
+                if (x == "D" || y == "D") del++
+                if (y == "M") mod++
+                if (x != "." && x != "D") stg++ }
+        /^2 / { ren++; if (substr($2, 2, 1) == "M") mod++ }
+        /^u / { con++ }
+        /^\? / { unt++ }
+        function n(sym, c) { return c ? sym c : "" }
         END { if (head == "(detached)") head = oid
-              printf "%s\t%d\t%d\t%d\t%d\t%d\n", head, a, b, s, w, st }')
-    git_text="󰘬 $branch"
-    [ "${ahead:-0}" -gt 0 ] && git_text+=" ⇡$ahead"
-    [ "${behind:-0}" -gt 0 ] && git_text+=" ⇣$behind"
-    [ "${changed:-0}" -gt 0 ] && git_text+=" *$changed"
-    [ "${staged:-0}" -gt 0 ] && git_text+=" 󰐕 $staged"
-    [ "${stashes:-0}" -gt 0 ] && git_text+=" 󰜦 $stashes"
+              ab = (a && b) ? "⇕⇡" a "⇣" b : n("⇡", a) n("⇣", b)
+              printf "%s\t%s\n", head, n("⚡", con) n("≡", st) n("✘", del) n("»", ren) n("!", mod) n("+", stg) n("?", unt) ab }')
+    git_text="󰘬 $branch${git_status:+ $git_status}"
     add1 "$MAUVE" "$git_text"
 fi
 
