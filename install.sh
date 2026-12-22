@@ -68,6 +68,7 @@ SSH_REPOS=(
   "work:https://github.com/charlief0x/dotfiles-ssh-work.git"
 )
 ENV_FILE="$HOME/.dotfiles-env"
+DOTFILES_GH_USER="charlief0x"  # GitHub account this repo is pushed as
 
 # ── Usage ─────────────────────────────────────────────────────────────────────
 usage() {
@@ -162,6 +163,17 @@ if command -v gh >/dev/null 2>&1; then
     git config --global --add "credential.https://github.com.helper" "!gh auth git-credential"
     git config --global --add "credential.https://gist.github.com.helper" ""
     git config --global --add "credential.https://gist.github.com.helper" "!gh auth git-credential"
+  fi
+  # Push this repo as its owner whichever gh account is active: gh's own helper
+  # only returns the active account's token and ignores the username it is given.
+  # Skipped when the owner isn't logged in to gh (cloning a public repo needs no auth).
+  if [[ $DRY_RUN -eq 0 ]] && gh auth token --user "$DOTFILES_GH_USER" >/dev/null 2>&1; then
+    _repo_helper='!f() { test "$1" = get || return 0; echo username='"$DOTFILES_GH_USER"'; echo "password=$(gh auth token --user '"$DOTFILES_GH_USER"')"; }; f'
+    if [[ "$(git config --local --get-all credential.https://github.com.helper 2>/dev/null | tail -1)" != "$_repo_helper" ]]; then
+      git config --local --unset-all credential.https://github.com.helper 2>/dev/null || true
+      git config --local --add credential.https://github.com.helper ""
+      git config --local --add credential.https://github.com.helper "$_repo_helper"
+    fi
   fi
 fi
 

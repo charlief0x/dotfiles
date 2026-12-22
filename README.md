@@ -102,7 +102,9 @@ On a fresh machine:
    ```
 
 All submodules use HTTPS remotes; `gh auth setup-git` configures the gh
-credential helper so no SSH key is required.
+credential helper so no SSH key is required. If `charlief0x` is logged in to
+`gh`, install also gives this repo its own credential helper, so it pushes as
+`charlief0x` whichever `gh` account is active.
 
 After running `install.sh`, populate `~/.gitconfig.local` with your identity (the file is created automatically as an empty stub):
 
