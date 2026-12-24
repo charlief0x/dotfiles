@@ -63,6 +63,10 @@ run() {
 
 # ── Config ────────────────────────────────────────────────────────────────────
 PACKAGES=(1Password claude curlrc ghostty nvim starship tmux zsh)
+# Linux VMs only: software rendering for Ghostty. --vm excludes containers and WSL.
+if [[ "$(uname -s)" == Linux ]] && systemd-detect-virt --vm --quiet 2>/dev/null; then
+  PACKAGES+=(ghostty-vm)
+fi
 SSH_REPOS=(
   "personal:https://github.com/charlief0x/dotfiles-ssh.git"
   "work:https://github.com/charlief0x/dotfiles-ssh-work.git"
@@ -220,7 +224,7 @@ fi
 run_stow() {
   local flags=()
   local pkg="${*: -1}"
-  [[ "$pkg" == 1Password || "$pkg" == claude ]] && flags+=("--no-folding")
+  [[ "$pkg" == 1Password || "$pkg" == claude || "$pkg" == ghostty-vm ]] && flags+=("--no-folding")
   if [[ $DRY_RUN -eq 1 ]]; then
     flags+=("--simulate" "--verbose=2")
   elif [[ $FORCE -eq 1 ]]; then
@@ -268,6 +272,12 @@ for pkg in "${PACKAGES[@]}"; do
     exit $rc
   fi
 done
+
+# ── Reload systemd so it sees the Ghostty drop-in ─────────────────────────────
+if [[ " ${PACKAGES[*]} " == *" ghostty-vm "* ]]; then
+  systemctl --user daemon-reload 2>/dev/null ||
+    warn "could not reload the systemd user manager — log out and back in to apply ghostty-vm"
+fi
 
 # ── git config stub ───────────────────────────────────────────────────────────
 [[ -f "$HOME/.gitconfig.local" ]] || touch "$HOME/.gitconfig.local"

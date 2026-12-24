@@ -18,6 +18,8 @@ The `ssh` package is stowed to `~/.ssh`; all other packages stow to `~`.
 
 The `claude` and `1Password` packages stow with `--no-folding`, so `~/.claude` stays a real directory (runtime state lives there, not in the repo) and only `statusline-command.sh`, the `hooks/*.sh` scripts and the files under `skills/` are symlinked in.
 
+`ghostty-vm` is stowed only on Linux VMs (`systemd-detect-virt --vm`), also with `--no-folding` so `~/.config/systemd/user` stays a real directory. It holds a systemd drop-in setting `LIBGL_ALWAYS_SOFTWARE=1` for Ghostty; `install.sh` runs `systemctl --user daemon-reload` after stowing.
+
 `claude/.claude/skills/` holds personal, non-work skills only (`clip-ingest`, `reboot`, `save-memory`, `vault-lint`). Work skills stay in their own repos and are symlinked into `~/.claude/skills/` separately. Because of `--no-folding`, each skill directory in `~/.claude/skills/` is real and only its files are links, so after adding a new skill or a new file to one, re-run `./install.sh` (or `stow --no-folding claude`).
 
 ## Structure
@@ -26,7 +28,7 @@ Each top-level directory is a GNU Stow package. The exceptions are `fonts/` (man
 
 All config files are symlinks into this repo — edits to `~/.config/starship.toml` are edits to the file here.
 
-Current packages: `1Password`, `claude`, `curlrc`, `git`, `ghostty`, `homebrew`, `nvim`, `ssh`, `starship`, `tmux`, `zsh`.
+Current packages: `1Password`, `claude`, `curlrc`, `git`, `ghostty`, `ghostty-vm`, `homebrew`, `nvim`, `ssh`, `starship`, `tmux`, `zsh`.
 
 **Keep `README.md` in sync** — whenever a package is added, removed, or its stow target changes, update the packages table in `README.md`.
 

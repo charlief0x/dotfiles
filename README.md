@@ -11,6 +11,7 @@ Personal dotfiles managed with [GNU Stow](https://www.gnu.org/software/stow/).
 | `curlrc`    | `~` | |
 | `fonts`     | n/a | not stowed — managed by `fonts/fonts.sh`; installs Nerd Fonts to `~/Library/Fonts` (macOS) or `~/.fonts` (Linux) |
 | `ghostty`   | `~` | themes via [dracula-pro-ghostty](https://github.com/charlief0x/dracula-pro-ghostty) submodule |
+| `ghostty-vm` | `~` | Linux VMs only (`systemd-detect-virt --vm`); systemd drop-in that runs Ghostty with software rendering (`LIBGL_ALWAYS_SOFTWARE=1`) |
 | `homebrew`  | `~` | `~/.Brewfile` for `brew bundle --global`; host Brewfiles in `homebrew/hosts/` (not stowed — used directly by `install.sh`) |
 | `nvim`      | `~` | config via [charlief0x/nvim](https://github.com/charlief0x/nvim) submodule |
 | `ssh`       | `~/.ssh` | private repo — see [Bootstrap](#bootstrap) |
