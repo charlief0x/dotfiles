@@ -157,6 +157,18 @@ _tags="${DIM}${ENV}${RST}"
 printf "\n  ${BOLD}dotfiles${RST}  %b\n\n" "$_tags"
 
 # ── GitHub CLI ────────────────────────────────────────────────────────────────
+_repo_helper=''  # set below when DOTFILES_GH_USER is logged in to gh
+
+# Make the repo at $1 authenticate to GitHub as DOTFILES_GH_USER.
+use_owner_credentials() {
+  [[ -n "$_repo_helper" ]] || return 0
+  local key="credential.https://github.com.helper"
+  [[ "$(git -C "$1" config --local --get-all "$key" 2>/dev/null | tail -1)" == "$_repo_helper" ]] && return 0
+  git -C "$1" config --local --unset-all "$key" 2>/dev/null || true
+  git -C "$1" config --local --add "$key" ""
+  git -C "$1" config --local --add "$key" "$_repo_helper"
+}
+
 if command -v gh >/dev/null 2>&1; then
   if ! gh auth status >/dev/null 2>&1; then
     warn "GitHub CLI not authenticated — launching gh auth login"
@@ -173,11 +185,7 @@ if command -v gh >/dev/null 2>&1; then
   # Skipped when the owner isn't logged in to gh (cloning a public repo needs no auth).
   if [[ $DRY_RUN -eq 0 ]] && gh auth token --user "$DOTFILES_GH_USER" >/dev/null 2>&1; then
     _repo_helper='!f() { test "$1" = get || return 0; echo username='"$DOTFILES_GH_USER"'; echo "password=$(gh auth token --user '"$DOTFILES_GH_USER"')"; }; f'
-    if [[ "$(git config --local --get-all credential.https://github.com.helper 2>/dev/null | tail -1)" != "$_repo_helper" ]]; then
-      git config --local --unset-all credential.https://github.com.helper 2>/dev/null || true
-      git config --local --add credential.https://github.com.helper ""
-      git config --local --add credential.https://github.com.helper "$_repo_helper"
-    fi
+    use_owner_credentials "$DOTFILES_DIR"
   fi
 fi
 
@@ -297,7 +305,11 @@ if [[ -n "$SSH_REPO_URL" ]]; then
     echo "$1" | sed 's|https://github.com/|git@github.com:|'
   }
   if [[ -d "$HOME/.ssh/.git" ]]; then
-    _pull_ssh() { GIT_TERMINAL_PROMPT=0 git -C "$HOME/.ssh" pull --ff-only; }
+    # The SSH repos are private to DOTFILES_GH_USER, so the active account may not see them
+    _pull_ssh() {
+      use_owner_credentials "$HOME/.ssh"
+      GIT_TERMINAL_PROMPT=0 git -C "$HOME/.ssh" pull --ff-only
+    }
     run "SSH config" _pull_ssh
   else
     _clone_ssh() {
@@ -308,9 +320,14 @@ if [[ -n "$SSH_REPO_URL" ]]; then
         ssh-keyscan -H github.com >> "$kh" 2>/dev/null
       fi
       local tmp
+      local clone_args=(--quiet)
+      if [[ -n "$_repo_helper" ]]; then
+        # clone -c also saves these in the new repo's config, so later pulls use them
+        clone_args+=(-c "credential.https://github.com.helper=" -c "credential.https://github.com.helper=$_repo_helper")
+      fi
       for url in "$ssh_url" "$SSH_REPO_URL"; do
         tmp="$(mktemp -d)"
-        if GIT_TERMINAL_PROMPT=0 git clone "$url" "$tmp"; then
+        if GIT_TERMINAL_PROMPT=0 git clone "${clone_args[@]}" "$url" "$tmp"; then
           cp -rn "$tmp/." "$HOME/.ssh/"
           rm -rf "$tmp"
           return 0

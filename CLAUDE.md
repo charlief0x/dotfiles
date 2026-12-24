@@ -12,7 +12,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 `install.sh` runs `gh auth login` + `gh auth setup-git` first (if `gh` is available and not already authenticated), then `git submodule update --init --recursive`, stows all packages, then runs `brew bundle --global` (common) and `brew bundle --file=homebrew/hosts/${HOST_NAME}/Brewfile` (host-specific) if brew is available. All submodules use HTTPS remotes; no SSH key is required.
 
-If `charlief0x` (`DOTFILES_GH_USER`) is logged in to `gh`, `install.sh` also sets a repo-local `credential.https://github.com.helper` in `.git/config` that runs `gh auth token --user charlief0x`, so this repo pushes as its owner while a work account stays active. `gh auth git-credential` alone can't do this: it returns only the active account's token and ignores `credential.username`.
+If `charlief0x` (`DOTFILES_GH_USER`) is logged in to `gh`, `install.sh` also sets a repo-local `credential.https://github.com.helper` in `.git/config` that runs `gh auth token --user charlief0x`, so this repo pushes as its owner while a work account stays active. `gh auth git-credential` alone can't do this: it returns only the active account's token and ignores `credential.username`. The same helper is set on the private SSH config repo cloned into `~/.ssh` (`dotfiles-ssh` / `dotfiles-ssh-work`), which otherwise fails with "Repository not found" when another account is active.
 
 The `ssh` package is stowed to `~/.ssh`; all other packages stow to `~`.
 
