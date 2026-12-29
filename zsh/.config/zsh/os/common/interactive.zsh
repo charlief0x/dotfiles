@@ -13,6 +13,7 @@ setopt hist_save_no_dups
 setopt hist_ignore_dups
 setopt hist_find_no_dups
 setopt auto_cd
+setopt interactive_comments  # allow "# comment" in pasted commands, like bash
 
 if command -v fd >/dev/null 2>&1; then
     export FZF_DEFAULT_COMMAND='fd --type f --hidden --follow --exclude .git'
